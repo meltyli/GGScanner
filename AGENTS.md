@@ -1,5 +1,11 @@
 # Yas — Genshin Impact Scanner
 
+## Fork Integration Branch
+
+- `meltyli/GGScanner:integration` is the combined test branch. Keep it on the fork; never use it as a PR source or base.
+- Start each independent feature or fix from upstream `main` and open its PR against `Anyrainel/GGScanner:main`. Once the PR is open, merge its branch into `integration` and push `integration` to the fork. Merge later PR updates the same way.
+- Test the combined build on `integration`. Keep feature fixes on their PR branches, then merge them back into `integration`.
+
 ## Build Rules
 
 - When a running scanner executable locks a build output, the user authorizes stopping that scanner process before rebuilding and reopening it.
