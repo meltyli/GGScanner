@@ -87,6 +87,8 @@ pub fn show_status(
     widgets::export_action(ui, lang, status.as_ref());
     ui.scope(|ui| {
         if is_running {
+            #[cfg(target_os = "linux")]
+            widgets::scan_shortcut_hint(ui, lang);
             let stopping = state
                 .scan_handle
                 .as_ref()

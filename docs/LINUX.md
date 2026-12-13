@@ -90,10 +90,14 @@ compositor and remain unvalidated. Use a single output for initial testing.
 Do not change monitor arrangement or move the game during a run. Star Rail
 rejects geometry drift and foreground loss before sending more input.
 
-Right-click cancellation is polled through the X server, and the GUI Stop
-button uses the shared cancellation token. Some Wayland sessions limit global
-pointer/button visibility outside XWayland clients; keep the pointer over the
-game and retain access to the GUI Stop button.
+Press **Ctrl+Shift+F12** to stop active OCR scans or Manager operations, including browser
+scans, lock/unlock, and equip. On Wayland, approve the desktop's GGScanner stop
+shortcut prompt and use the binding shown there if it differs from the default.
+The shortcut works even when a native Wayland app has focus. If it cannot be
+registered, use **Stop scan** in the Scanner tab or **Stop operation** in the Manager
+tab. Holding the right mouse button over the game still works.
+An interrupted manual scan can export partial results. Completed Manager
+changes stay applied, and the server remains available for another job.
 
 ## Verification and behavior review
 

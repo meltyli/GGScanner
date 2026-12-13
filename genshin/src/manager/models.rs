@@ -167,7 +167,7 @@ pub enum InstructionStatus {
     OcrError,
     /// In-game UI interaction failed.
     UiError,
-    /// User aborted via RMB.
+    /// User stopped the operation.
     Aborted,
     /// Skipped because a prerequisite step failed.
     Skipped,

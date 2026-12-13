@@ -547,28 +547,55 @@ impl LinuxControl {
     /// pointer stays put, keeping wheel hovers stable). Otherwise the pointer
     /// is moved (slam/hop/verify) and the click follows.
     pub fn mouse_click_at(&mut self, x: i32, y: i32) -> anyhow::Result<()> {
+        self.mouse_click_at_unless_cancelled(x, y, || false)
+    }
+
+    pub fn mouse_click_at_unless_cancelled(
+        &mut self,
+        x: i32,
+        y: i32,
+        is_cancelled: impl Fn() -> bool,
+    ) -> anyhow::Result<()> {
         let mut pointer = std::mem::take(&mut self.pointer);
-        let result = self.with_backend(|backend| match backend {
-            InputBackend::XTest => {
-                utils::fake_input(MOTION_NOTIFY_EVENT, 0, x as i16, y as i16)?;
-                utils::sleep(10);
-                utils::fake_input(BUTTON_PRESS_EVENT, BUTTON_LEFT, 0, 0)?;
-                utils::sleep(20);
-                utils::fake_input(BUTTON_RELEASE_EVENT, BUTTON_LEFT, 0, 0)
-            },
-            InputBackend::Uinput(devices) => {
-                if devices.has_touch() && touch_clicks_enabled() {
-                    let (screen_w, screen_h) = utils::screen_size().unwrap_or((1920, 1080));
-                    devices.touch_tap(x, y, screen_w, screen_h)?;
-                    // Let the game process the tap before the caller moves on.
-                    utils::sleep(30);
-                    Ok(())
-                } else {
-                    move_pointer_absolute(devices, x, y, &mut pointer)?;
+        let result = self.with_backend(|backend| {
+            if is_cancelled() {
+                return Ok(());
+            }
+            match backend {
+                InputBackend::XTest => {
+                    utils::fake_input(MOTION_NOTIFY_EVENT, 0, x as i16, y as i16)?;
                     utils::sleep(10);
-                    devices.pointer_click()
-                }
-            },
+                    if is_cancelled() {
+                        return Ok(());
+                    }
+                    utils::fake_input(BUTTON_PRESS_EVENT, BUTTON_LEFT, 0, 0)?;
+                    utils::sleep(20);
+                    utils::fake_input(BUTTON_RELEASE_EVENT, BUTTON_LEFT, 0, 0)
+                },
+                InputBackend::Uinput(devices) => {
+                    if devices.has_touch() && touch_clicks_enabled() {
+                        let (screen_w, screen_h) = utils::screen_size().unwrap_or((1920, 1080));
+                        if is_cancelled() {
+                            return Ok(());
+                        }
+                        devices.touch_tap(x, y, screen_w, screen_h)?;
+                        // Let the game process the tap before the caller moves on.
+                        utils::sleep(30);
+                        Ok(())
+                    } else {
+                        let positioned = move_pointer_absolute(devices, x, y, &mut pointer);
+                        if is_cancelled() {
+                            return Ok(());
+                        }
+                        positioned?;
+                        utils::sleep(10);
+                        if is_cancelled() {
+                            return Ok(());
+                        }
+                        devices.pointer_click()
+                    }
+                },
+            }
         });
         self.pointer = pointer;
         result

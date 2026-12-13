@@ -62,6 +62,10 @@ pub fn show(
         TaskStatus::Running(super::state::UiText::new(&text, &text))
     };
     theme::task_status(ui, lang, Some(&feedback), "");
+    #[cfg(target_os = "linux")]
+    if job.state == JobPhase::Running && kind.is_some() {
+        super::widgets::stop_manager_request(ui, lang);
+    }
     if let Some(scan) = job.scan_progress.as_ref().or(job.ui.scan_progress.as_ref()) {
         for (key, zh, en, phase) in [
             ("characters", "角色", "Characters", &scan.characters),

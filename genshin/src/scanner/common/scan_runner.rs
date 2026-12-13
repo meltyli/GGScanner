@@ -227,8 +227,8 @@ pub fn run_scan_phases(
     };
     let scanner_config = config.to_scanner_config();
 
-    ctrl.focus_game_window();
     ctrl.set_cancel_token(cancel_token.clone());
+    ctrl.focus_game_window();
 
     let report = |msg: &str| {
         if let Some(f) = status_fn {

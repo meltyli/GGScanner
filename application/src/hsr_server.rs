@@ -405,6 +405,8 @@ pub fn serve_continuous(
                         state.phase = "running";
                         state.active_cancel.as_ref().unwrap().clone()
                     };
+                    #[cfg(target_os = "linux")]
+                    let _hotkey = yas::cancel_hotkey::Registration::new(&token);
                     let outcome = execute(job, token);
                     let mut state = state.lock().unwrap();
                     state.phase = if outcome.is_ok() {

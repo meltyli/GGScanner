@@ -342,7 +342,7 @@ impl LockManager {
                 .collect()
         };
 
-        if targets.is_empty() {
+        if targets.is_empty() || (cfg!(target_os = "linux") && ctrl.is_cancelled()) {
             return (Vec::new(), scanned_artifacts, HashMap::new(), false, 0);
         }
 
@@ -366,6 +366,9 @@ impl LockManager {
             dump_images,
         ) {
             Ok(reading) => reading,
+            Err(_) if cfg!(target_os = "linux") && ctrl.is_cancelled() => {
+                return (Vec::new(), scanned_artifacts, HashMap::new(), false, 0);
+            },
             Err(e) => {
                 log_warn!(
                     "无法读取圣遗物数量: {}",
@@ -402,6 +405,9 @@ impl LockManager {
                 &self.mappings,
                 &filter_ocr_guard as &dyn yas::ocr::ImageToText<image::RgbImage>,
             ) {
+                if cfg!(target_os = "linux") && ctrl.is_cancelled() {
+                    return (Vec::new(), scanned_artifacts, HashMap::new(), false, 0);
+                }
                 log_warn!(
                     "[lock_manager] 无法确认已有套装筛选已清除: {}",
                     "[lock_manager] Could not verify that the existing set filter was cleared: {}",
@@ -466,13 +472,17 @@ impl LockManager {
             if !involved_sets.is_empty() {
                 let filter_ocr_guard = substat_pool.get();
                 let requested_count = involved_sets.len();
-                match ui_actions::apply_backpack_multi_set_filter(
+                let filter_result = ui_actions::apply_backpack_multi_set_filter(
                     ctrl,
                     &involved_sets,
                     &self.mappings,
                     &filter_ocr_guard as &dyn yas::ocr::ImageToText<image::RgbImage>,
                     dump_images,
-                ) {
+                );
+                if cfg!(target_os = "linux") && ctrl.is_cancelled() {
+                    return (Vec::new(), scanned_artifacts, HashMap::new(), false, 0);
+                }
+                match filter_result {
                     Ok(selected_count) => match set_filter_plan(requested_count, selected_count) {
                         SetFilterPlan::UseFiltered => {
                             filter_applied = true;
@@ -507,6 +517,15 @@ impl LockManager {
                                 &self.mappings,
                                 &filter_ocr_guard as &dyn yas::ocr::ImageToText<image::RgbImage>,
                             ) {
+                                if cfg!(target_os = "linux") && ctrl.is_cancelled() {
+                                    return (
+                                        Vec::new(),
+                                        scanned_artifacts,
+                                        HashMap::new(),
+                                        false,
+                                        0,
+                                    );
+                                }
                                 log_warn!(
                                     "[lock_manager] 无法确认部分套装筛选已清除: {}",
                                     "[lock_manager] Could not verify that the partial set filter was cleared: {}",

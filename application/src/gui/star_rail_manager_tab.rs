@@ -37,6 +37,10 @@ pub fn show_status(
             lang.t("服务器未启动", "Server is off"),
         );
         let job = state.manager_job.lock().unwrap().clone();
+        #[cfg(target_os = "linux")]
+        if running && job.phase == "running" {
+            widgets::stop_manager_request(ui, lang);
+        }
         if job.kind.is_some() {
             widgets::hint(
                 ui,

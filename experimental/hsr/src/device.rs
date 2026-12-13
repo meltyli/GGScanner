@@ -181,9 +181,7 @@ impl NativeHsrDevice {
         Ok(self.client_rect)
     }
 
-    fn ensure_input_attended(&self) -> HsrResult<()> {
-        #[cfg(any(target_os = "windows", target_os = "linux"))]
-        self.validate_window()?;
+    fn check_cancel(&self) -> HsrResult<()> {
         if self.cancel.check_rmb() {
             return Err(HsrError::new(
                 "HSR-DEVICE-CANCELLED",
@@ -191,6 +189,13 @@ impl NativeHsrDevice {
                 "right-mouse emergency abort or cancellation token is active",
             ));
         }
+        Ok(())
+    }
+
+    fn ensure_input_attended(&self) -> HsrResult<()> {
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
+        self.validate_window()?;
+        self.check_cancel()?;
         if !self.is_foreground() {
             return Err(HsrError::new(
                 "HSR-DEVICE-FOCUS",
@@ -316,6 +321,8 @@ impl HsrDevice for NativeHsrDevice {
     fn focus_and_verify(&mut self) -> HsrResult<()> {
         use yas::window::FocusRequest;
         self.validate_window()?;
+        #[cfg(target_os = "linux")]
+        self.check_cancel()?;
         let request = self
             .identity
             .native_window()
@@ -419,13 +426,7 @@ impl HsrDevice for NativeHsrDevice {
     fn wait(&mut self, duration: Duration) -> HsrResult<()> {
         let mut remaining = duration;
         while !remaining.is_zero() {
-            if self.cancel.check_rmb() {
-                return Err(HsrError::new(
-                    "HSR-DEVICE-CANCELLED",
-                    hints::CANCELLED,
-                    "right-mouse emergency abort or cancellation token is active",
-                ));
-            }
+            self.check_cancel()?;
             let step = remaining.min(Duration::from_millis(20));
             std::thread::sleep(step);
             remaining = remaining.saturating_sub(step);

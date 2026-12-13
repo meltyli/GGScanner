@@ -115,6 +115,11 @@ fn window_capture_input_and_cancellation() -> anyhow::Result<()> {
     // Force the XTEST path without requiring access to /dev/uinput.
     std::env::remove_var("WAYLAND_DISPLAY");
     let mut control = yas_core::system_control::prepared_control()?;
+    control.mouse_click_at_unless_cancelled(70, 75, || {
+        matches!(utils::query_pointer(), Ok(pointer) if (pointer.root_x, pointer.root_y) == (70, 75))
+    })?;
+    let pointer = utils::query_pointer()?;
+    assert_eq!((pointer.root_x, pointer.root_y), (70, 75));
     control.mouse_click_at(80, 80)?;
     control.mouse_scroll(1, false)?;
     control.mouse_scroll_wheel_delta(120)?;
@@ -133,7 +138,7 @@ fn window_capture_input_and_cancellation() -> anyhow::Result<()> {
     assert_eq!(
         buttons,
         [1, 5, 4, 1],
-        "click, downward wheel, raw upward wheel, drag"
+        "cancelled click sends no button press; click, downward wheel, raw upward wheel, drag follow"
     );
     assert_eq!(keys, 1);
     let pointer = utils::query_pointer()?;

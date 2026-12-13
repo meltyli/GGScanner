@@ -110,7 +110,7 @@ impl EquipManager {
         }
 
         // Process equip targets by scanning character roster in order
-        if !char_groups.is_empty() {
+        if !char_groups.is_empty() && !(cfg!(target_os = "linux") && ctrl.is_cancelled()) {
             self.process_equip_by_roster_scan(
                 ctrl,
                 &char_groups,
@@ -123,13 +123,25 @@ impl EquipManager {
         }
 
         // Leave character screen after all operations
-        let _ = ui_actions::leave_character_screen(ctrl);
+        let cancelled = cfg!(target_os = "linux") && ctrl.is_cancelled();
+        if !cancelled {
+            let _ = ui_actions::leave_character_screen(ctrl);
+        }
 
         // Return results in target order
         targets
             .iter()
             .map(|t| {
                 results.remove(&t.result_id).unwrap_or_else(|| {
+                    if cancelled {
+                        return InstructionResult::failure(
+                            t.result_id.clone(),
+                            InstructionStatus::Aborted,
+                            "用户已停止此装备操作。",
+                            "This equip operation was stopped by the user.",
+                            None,
+                        );
+                    }
                     InstructionResult::failure(
                         t.result_id.clone(),
                         InstructionStatus::Skipped,
@@ -164,6 +176,9 @@ impl EquipManager {
         yas::utils::sleep(d_action() * 5 / 8);
 
         if let Err(e) = ui_actions::ensure_character_screen(ctrl, ocr, &self.mappings) {
+            if cfg!(target_os = "linux") && ctrl.is_cancelled() {
+                return;
+            }
             log_warn!(
                 "[equip_roster] 无法打开角色界面: {}",
                 "[equip_roster] cannot open character screen: {}",

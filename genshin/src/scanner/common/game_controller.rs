@@ -188,7 +188,7 @@ impl GenshinGameController {
 
     fn focus_window(&mut self, window: yas::window::NativeWindow, settle_ms: u32) -> bool {
         use yas::window::FocusRequest;
-        if !window.is_valid() {
+        if (cfg!(target_os = "linux") && self.is_cancelled()) || !window.is_valid() {
             return false;
         }
         match window.request_focus(false) {
@@ -236,6 +236,9 @@ impl GenshinGameController {
     }
 
     fn focus_game_window_settle(&mut self, settle_ms: u32) {
+        if cfg!(target_os = "linux") && self.is_cancelled() {
+            return;
+        }
         let selected = self.game_info.native_window();
         if self.focus_window(selected, settle_ms) {
             return;
@@ -398,6 +401,11 @@ impl GenshinGameController {
     pub fn click_at(&mut self, base_x: f64, base_y: f64) {
         let x = self.game_info.window.left as f64 + self.scaler.scale_x(base_x);
         let y = self.game_info.window.top as f64 + self.scaler.scale_y(base_y);
+        #[cfg(target_os = "linux")]
+        self.system_control
+            .mouse_click_at_unless_cancelled(x as i32, y as i32, || self.cancel.is_cancelled())
+            .unwrap();
+        #[cfg(not(target_os = "linux"))]
         self.system_control
             .mouse_click_at(x as i32, y as i32)
             .unwrap();
@@ -405,25 +413,38 @@ impl GenshinGameController {
 
     /// Move mouse to a position specified in base 1920x1080 coordinates.
     pub fn move_to(&mut self, base_x: f64, base_y: f64) {
+        if cfg!(target_os = "linux") && self.is_cancelled() {
+            return;
+        }
         let x = self.game_info.window.left as f64 + self.scaler.scale_x(base_x);
         let y = self.game_info.window.top as f64 + self.scaler.scale_y(base_y);
-        self.system_control
-            .mouse_move_to(x as i32, y as i32)
-            .unwrap();
+        let result = self.system_control.mouse_move_to(x as i32, y as i32);
+        if !(cfg!(target_os = "linux") && self.is_cancelled()) {
+            result.unwrap();
+        }
     }
 
     /// Press a keyboard key.
     pub fn key_press(&mut self, key: enigo::Key) {
+        if cfg!(target_os = "linux") && self.is_cancelled() {
+            return;
+        }
         self.system_control.key_press(key).unwrap();
     }
 
     /// Scroll the mouse wheel by `amount` detents (enigo multiplies by 120).
     pub fn mouse_scroll(&mut self, amount: i32) {
+        if cfg!(target_os = "linux") && self.is_cancelled() {
+            return;
+        }
         self.system_control.mouse_scroll(amount, false).unwrap();
     }
 
     /// Scroll by a raw wheel delta. 120 is one detent.
     pub fn mouse_scroll_wheel_delta(&mut self, delta: i32) {
+        if cfg!(target_os = "linux") && self.is_cancelled() {
+            return;
+        }
         #[cfg(target_os = "windows")]
         self.post_wheel_to_game(delta);
         self.system_control.mouse_scroll_wheel_delta(delta).unwrap();

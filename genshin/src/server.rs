@@ -1077,6 +1077,9 @@ where
             "[job {}] Job received, starting in 1 second",
             job_id
         );
+        let cancel_token = yas::cancel::CancelToken::new();
+        #[cfg(target_os = "linux")]
+        let _hotkey = yas::cancel_hotkey::Registration::new(&cancel_token);
 
         if let Some(ref f) = status_fn {
             f("正在初始化... / Initializing...");
@@ -1256,8 +1259,6 @@ where
                 }
             }
         };
-        let cancel_token = yas::cancel::CancelToken::new();
-
         // Dispatch: manage/equip use ManageResult; scan builds its own ManageResult summary.
         enum JobOutcome {
             ManageEquip {
@@ -2428,9 +2429,9 @@ mod tests {
             &mut self,
             _request: LockManageRequest,
             progress_fn: Option<&ProgressFn<'_>>,
-            _cancel_token: yas::cancel::CancelToken,
+            cancel_token: yas::cancel::CancelToken,
         ) -> (ManageResult, Option<Vec<GoodArtifact>>) {
-            let (result, snapshot) = self
+            let (mut result, snapshot) = self
                 .responses
                 .lock()
                 .unwrap()
@@ -2452,6 +2453,13 @@ mod tests {
             for (idx, r) in result.results.iter().enumerate() {
                 if per_item_delay > 0 {
                     std::thread::sleep(Duration::from_millis(per_item_delay));
+                }
+                if cancel_token.is_cancelled() {
+                    for pending in &mut result.results[idx..] {
+                        pending.status = InstructionStatus::Aborted;
+                    }
+                    result.summary = ManageSummary::from_results(&result.results);
+                    return (result, None);
                 }
                 if let Some(pf) = progress_fn {
                     pf(idx + 1, total, &r.id, "锁定变更 / Lock changes");
@@ -2653,6 +2661,53 @@ mod tests {
         shutdown.store(true, Ordering::Relaxed);
         std::thread::sleep(Duration::from_millis(300));
         let _ = handle.join();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "uses the process-wide stop shortcut; run this test by itself"]
+    fn global_stop_cancels_browser_lock_job() {
+        let response = make_result(&[
+            ("lock:0", InstructionStatus::Success),
+            ("lock:1", InstructionStatus::Success),
+        ]);
+        let (port, shutdown, handle) = start_test_server(VecDeque::from([(response, None)]), 2000);
+        let client = reqwest::blocking::Client::new();
+        let base = format!("http://127.0.0.1:{port}");
+        let response = client
+            .post(format!("{base}/manage"))
+            .header("Content-Type", "application/json")
+            .body(make_manage_body(&["a", "b"]))
+            .send()
+            .unwrap();
+        assert_eq!(response.status().as_u16(), 202);
+        let accepted: serde_json::Value = response.json().unwrap();
+        let job_id = accepted["jobId"].as_str().unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(4);
+        loop {
+            let status: serde_json::Value = client
+                .get(format!("{base}/status"))
+                .send()
+                .unwrap()
+                .json()
+                .unwrap();
+            if status["progress"]["completed"] == 1 {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(yas::cancel_hotkey::cancel_active());
+        poll_until_completed(port);
+        let result: serde_json::Value = client
+            .get(format!("{base}/result?jobId={job_id}"))
+            .send()
+            .unwrap()
+            .json()
+            .unwrap();
+        stop_server(&shutdown, handle);
+        assert_eq!(result["summary"]["success"], 1);
+        assert_eq!(result["summary"]["aborted"], 1);
     }
 
     /// Poll /status until `state == "completed"` or timeout.

@@ -446,6 +446,11 @@ fn run_scan_observed(
     observer: Option<hsr_scanner::scan_progress::ScanObserver>,
     status: Option<&Arc<Mutex<TaskStatus>>>,
 ) -> Result<TaskStatus, UiError> {
+    #[cfg(target_os = "linux")]
+    yas::cancel_hotkey::start_listener();
+    #[cfg(target_os = "linux")]
+    let _hotkey = yas::cancel_hotkey::Registration::new(&cancel);
+
     if user_aborted(&cancel) {
         return Ok(TaskStatus::Stopped(UiText::new(
             "扫描已停止 · 未导出",

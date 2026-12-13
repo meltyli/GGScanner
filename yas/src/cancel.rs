@@ -11,7 +11,7 @@ use std::sync::Arc;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum StopReason {
-    /// User pressed right-click or GUI stop button.
+    /// User pressed right-click, the global stop shortcut, or a stop button.
     UserAbort = 1,
     /// Game window disappeared mid-run.
     GameLost = 2,

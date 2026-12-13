@@ -161,6 +161,8 @@ pub fn show_status(
     ui.add_space(4.0);
     widgets::export_action(ui, l, status.as_ref());
     if running {
+        #[cfg(target_os = "linux")]
+        widgets::scan_shortcut_hint(ui, l);
         let stopping = handle.as_ref().is_some_and(TaskHandle::is_stopping);
         if super::theme::primary_action(
             ui,

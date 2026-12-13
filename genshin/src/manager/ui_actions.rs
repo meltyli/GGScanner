@@ -1065,6 +1065,9 @@ pub fn apply_backpack_multi_set_filter(
             Ok(found_count)
         },
         Err(e) => {
+            if cfg!(target_os = "linux") && ctrl.is_cancelled() {
+                return Err(e);
+            }
             // OCR can fail after some rows were already selected. Never leave
             // that partial filter or the selector UI active for the scan.
             clear_open_filter_panel(ctrl);
@@ -1144,6 +1147,9 @@ fn apply_multi_set_filter_in_open_panel(
 
     let max_scrolls = 5;
     for scroll in 0..=max_scrolls {
+        if cfg!(target_os = "linux") && ctrl.is_cancelled() {
+            bail!("Set filter selection cancelled");
+        }
         if remaining_keys.is_empty() {
             break;
         }
@@ -1190,6 +1196,9 @@ fn apply_multi_set_filter_in_open_panel(
         }
 
         for (matched_key, column, row, text, click_x, y) in matches_on_page {
+            if cfg!(target_os = "linux") && ctrl.is_cancelled() {
+                bail!("Set filter selection cancelled");
+            }
             if let Some(pos) = remaining_keys.iter().position(|key| *key == matched_key) {
                 log_debug!(
                     "[set_filter] {}列找到'{}' 第{}行 (OCR: '{}')",

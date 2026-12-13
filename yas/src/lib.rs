@@ -4,6 +4,8 @@ extern crate lazy_static;
 extern crate log;
 
 pub mod cancel;
+#[cfg(target_os = "linux")]
+pub mod cancel_hotkey;
 #[macro_use]
 pub mod lang;
 pub mod capture;

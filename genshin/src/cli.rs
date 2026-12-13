@@ -1768,6 +1768,12 @@ pub fn run_scan_core_observed(
     progress_fn: Option<&crate::scanner::common::progress::ProgressFn<'_>>,
     phase_fn: Option<&crate::scanner::common::progress::ScanPhaseFn<'_>>,
 ) -> Result<String> {
+    let token = cancel_token.unwrap_or_default();
+    #[cfg(target_os = "linux")]
+    yas::cancel_hotkey::start_listener();
+    #[cfg(target_os = "linux")]
+    let _hotkey = yas::cancel_hotkey::Registration::new(&token);
+
     init_rayon_pool();
     crate::scanner::common::annotator::init(config.dump_images);
     crate::scanner::common::pixel_profile::set_hdr_mode(config.hdr_mode);
@@ -1810,7 +1816,6 @@ pub fn run_scan_core_observed(
     let capture_method = CaptureMethod::for_hdr_mode(config.hdr_mode);
     let mut ctrl = GenshinGameController::new(game_info, capture_method)
         .context("屏幕截图初始化失败 / Screen capture initialization failed")?;
-    let token = cancel_token.unwrap_or_else(yas::cancel::CancelToken::new);
 
     // Create shared OCR pools for all scanners
     report("加载OCR模型 / Loading OCR models...");
@@ -1977,6 +1982,8 @@ pub fn run_server_core_observed_continuous(
     native_job: Option<std::sync::Arc<std::sync::Mutex<crate::manager::models::JobState>>>,
     continuous: Option<crate::continuous::ContinuousCapture>,
 ) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    yas::cancel_hotkey::start_listener();
     init_rayon_pool();
     crate::scanner::common::annotator::init(dump_images);
     crate::scanner::common::pixel_profile::set_hdr_mode(user_config.hdr_mode);
@@ -2077,6 +2084,12 @@ pub fn run_manage_json(
     ocr: &OcrEngineArgs,
     cancel_token: Option<yas::cancel::CancelToken>,
 ) -> Result<crate::manager::models::ManageResult> {
+    let token = cancel_token.unwrap_or_default();
+    #[cfg(target_os = "linux")]
+    yas::cancel_hotkey::start_listener();
+    #[cfg(target_os = "linux")]
+    let _hotkey = yas::cancel_hotkey::Registration::new(&token);
+
     crate::scanner::common::pixel_profile::set_hdr_mode(user_config.hdr_mode);
     crate::scanner::common::pixel_profile::set_hdr_white_point(DEFAULT_HDR_WHITE_POINT);
     #[cfg(target_os = "windows")]
@@ -2109,7 +2122,6 @@ pub fn run_manage_json(
     let game_info = GoodScannerApplication::get_game_info()?;
     let capture_method = CaptureMethod::for_hdr_mode(user_config.hdr_mode);
     let mut ctrl = GenshinGameController::new(game_info, capture_method)?;
-    let token = cancel_token.unwrap_or_else(yas::cancel::CancelToken::new);
 
     let pool_config = user_config.resolve_ocr_pool_config();
     let pools = Arc::new(SharedOcrPools::new(pool_config, &ocr.backends())?);

@@ -102,8 +102,8 @@ impl ArtifactManager {
         let mut all_results: Vec<InstructionResult> = Vec::new();
         let total = targets.len();
 
-        ctrl.focus_game_window();
         ctrl.set_cancel_token(cancel_token.clone());
+        ctrl.focus_game_window();
 
         let report = |completed: usize, phase: &str| {
             if let Some(f) = progress_fn {
@@ -234,8 +234,8 @@ impl ArtifactManager {
 
         let total = targets.len();
 
-        ctrl.focus_game_window();
         ctrl.set_cancel_token(cancel_token.clone());
+        ctrl.focus_game_window();
 
         let report = |completed: usize, phase: &str| {
             if let Some(f) = progress_fn {

@@ -33,6 +33,7 @@ x11rb = { version = "0.13", features = ["xtest"] }
 xkeysym = "0.2"
 # Canonical evdev KEY_/BTN_ constants for the uinput/ydotool path.
 evdev = "0.13"
+zbus = "5"
 # `localtime_r` for local (timezone-aware) log timestamps.
 libc = "0.2"
 

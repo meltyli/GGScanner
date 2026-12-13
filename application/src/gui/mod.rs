@@ -115,6 +115,9 @@ fn run_gui_with_agent_mode(agent_mode: bool) {
     // ALL threads — worker, update, refresh, and GUI main.
     install_panic_hook();
 
+    #[cfg(target_os = "linux")]
+    yas::cancel_hotkey::start_listener();
+
     // Prepare the local executable and check for updates after logging is ready.
     #[cfg(all(feature = "capture", target_os = "windows"))]
     const UPDATE_ASSET: &str = genshin_scanner::updater::ASSET_CAPTURE;

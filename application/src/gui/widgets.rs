@@ -114,6 +114,25 @@ pub fn field_row(ui: &mut egui::Ui, label: &str, control: impl FnOnce(&mut egui:
     control(&mut control_ui);
 }
 
+#[cfg(target_os = "linux")]
+pub(super) fn scan_shortcut_hint(ui: &mut egui::Ui, lang: Lang) {
+    hint(
+        ui,
+        lang.t(
+            "全局停止：默认 Ctrl+Shift+F12（Wayland 以桌面设置为准）",
+            "Global stop: Ctrl+Shift+F12 by default (see your desktop shortcut settings on Wayland).",
+        ),
+    );
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn stop_manager_request(ui: &mut egui::Ui, lang: Lang) {
+    scan_shortcut_hint(ui, lang);
+    if ui.button(lang.t("停止操作", "Stop operation")).clicked() {
+        yas::cancel_hotkey::cancel_active();
+    }
+}
+
 pub fn hint(ui: &mut egui::Ui, text: &str) {
     ui.add(
         egui::Label::new(
